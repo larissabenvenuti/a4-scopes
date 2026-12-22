@@ -1,9 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
+import { Collapsible } from "@/components/motion/Collapsible";
 import { Button } from "@/components/ui/Button";
-import { Field, inputClassName, textareaClassName } from "@/components/ui/Field";
+import {
+  Field,
+  inputClassName,
+  textareaClassName,
+} from "@/components/ui/Field";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Tabs, type TabOption } from "@/components/ui/Tabs";
 import { createId } from "../defaults";
@@ -26,6 +32,18 @@ export function AdjustmentsSection() {
 
   const discountMode =
     useWatch({ control, name: "discount.mode" }) ?? "percent";
+  const discountPercent = useWatch({ control, name: "discount.percent" }) ?? 0;
+  const discountAmountCents =
+    useWatch({ control, name: "discount.amountCents" }) ?? 0;
+
+  const hasDiscountValue =
+    (Number.isFinite(discountPercent) && discountPercent > 0) ||
+    (Number.isFinite(discountAmountCents) && discountAmountCents > 0);
+
+  const [discountExpanded, setDiscountExpanded] = useState(
+    () => hasDiscountValue,
+  );
+  const isDiscountOpen = discountExpanded || hasDiscountValue;
 
   const {
     fields: taxFields,
@@ -36,56 +54,105 @@ export function AdjustmentsSection() {
     name: "taxes",
   });
 
+  const handleRemoveDiscount = () => {
+    setValue("discount.percent", 0, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("discount.amountCents", 0, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setValue("discount.mode", "percent", { shouldDirty: true });
+    setDiscountExpanded(false);
+  };
+
   return (
     <section className="flex flex-col gap-5 pb-8">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
           Desconto e impostos
         </h2>
 
-        <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-zinc-700">Desconto</span>
-            <Tabs
-              options={discountModeOptions}
-              value={discountMode}
-              onChange={(mode) =>
-                setValue("discount.mode", mode, { shouldDirty: true })
-              }
-              ariaLabel="Tipo de desconto"
-            />
+            {isDiscountOpen ? (
+              <Button
+                variant="danger"
+                size="sm"
+                aria-label="Remover desconto"
+                onClick={handleRemoveDiscount}
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Remover
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setDiscountExpanded(true)}
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Adicionar desconto
+              </Button>
+            )}
           </div>
 
-          {discountMode === "percent" ? (
-            <Field
-              label="Percentual de desconto (%)"
-              htmlFor="discount-percent"
-              error={errors.discount?.percent?.message}
-            >
-              <input
-                id="discount-percent"
-                type="number"
-                min="0"
-                max="100"
-                step="any"
-                inputMode="decimal"
-                className={`${inputClassName} tabular-nums text-right`}
-                {...register("discount.percent", { valueAsNumber: true })}
-              />
-            </Field>
-          ) : (
-            <Field
-              label="Valor do desconto"
-              htmlFor="discount-amount"
-              error={errors.discount?.amountCents?.message}
-            >
-              <MoneyInput
-                id="discount-amount"
-                name="discount.amountCents"
-                control={control}
-              />
-            </Field>
-          )}
+          {!isDiscountOpen ? (
+            <p className="text-xs text-zinc-500">Nenhum desconto aplicado.</p>
+          ) : null}
+
+          <Collapsible open={isDiscountOpen}>
+            <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-zinc-700">
+                  Tipo de desconto
+                </span>
+                <Tabs
+                  options={discountModeOptions}
+                  value={discountMode}
+                  onChange={(mode) =>
+                    setValue("discount.mode", mode, { shouldDirty: true })
+                  }
+                  ariaLabel="Tipo de desconto"
+                />
+              </div>
+
+              {discountMode === "percent" ? (
+                <Field
+                  label="Percentual de desconto (%)"
+                  htmlFor="discount-percent"
+                  error={errors.discount?.percent?.message}
+                >
+                  <input
+                    id="discount-percent"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="any"
+                    inputMode="decimal"
+                    tabIndex={isDiscountOpen ? undefined : -1}
+                    className={`${inputClassName} tabular-nums text-right`}
+                    {...register("discount.percent", { valueAsNumber: true })}
+                  />
+                </Field>
+              ) : (
+                <Field
+                  label="Valor do desconto"
+                  htmlFor="discount-amount"
+                  error={errors.discount?.amountCents?.message}
+                >
+                  <MoneyInput
+                    id="discount-amount"
+                    name="discount.amountCents"
+                    control={control}
+                    disabled={!isDiscountOpen}
+                  />
+                </Field>
+              )}
+            </div>
+          </Collapsible>
         </div>
 
         <div className="flex flex-col gap-2.5">
@@ -106,9 +173,7 @@ export function AdjustmentsSection() {
           </div>
 
           {taxFields.length === 0 ? (
-            <p className="text-xs text-zinc-500">
-              Nenhum imposto adicionado.
-            </p>
+            <p className="text-xs text-zinc-500">Nenhum imposto adicionado.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {taxFields.map((field, index) => (
