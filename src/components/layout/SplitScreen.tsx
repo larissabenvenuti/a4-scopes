@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Tabs, type TabOption } from "@/components/ui/Tabs";
 import { MobileTabs, type MobileTabValue } from "./MobileTabs";
 
-type RightTabValue = "proposta" | "prompts";
+export type RightTabValue = "proposta" | "prompts";
 
 const desktopTabOptions: readonly TabOption<RightTabValue>[] = [
   { value: "proposta", label: "Documento" },
@@ -15,11 +15,37 @@ interface SplitScreenProps {
   form: ReactNode;
   preview: ReactNode;
   prompts: ReactNode;
+  mobileShowForm?: boolean;
+  onMobileShowFormChange?: (showForm: boolean) => void;
+  rightTab?: RightTabValue;
+  onRightTabChange?: (tab: RightTabValue) => void;
 }
 
-export function SplitScreen({ form, preview, prompts }: SplitScreenProps) {
-  const [mobileShowForm, setMobileShowForm] = useState(true);
-  const [rightTab, setRightTab] = useState<RightTabValue>("proposta");
+export function SplitScreen({
+  form,
+  preview,
+  prompts,
+  mobileShowForm: controlledMobileShowForm,
+  onMobileShowFormChange,
+  rightTab: controlledRightTab,
+  onRightTabChange,
+}: SplitScreenProps) {
+  const [internalMobileShowForm, setInternalMobileShowForm] = useState(true);
+  const [internalRightTab, setInternalRightTab] =
+    useState<RightTabValue>("proposta");
+
+  const mobileShowForm = controlledMobileShowForm ?? internalMobileShowForm;
+  const rightTab = controlledRightTab ?? internalRightTab;
+
+  const setMobileShowForm = (next: boolean) => {
+    setInternalMobileShowForm(next);
+    onMobileShowFormChange?.(next);
+  };
+
+  const setRightTab = (next: RightTabValue) => {
+    setInternalRightTab(next);
+    onRightTabChange?.(next);
+  };
 
   const mobileTab: MobileTabValue = mobileShowForm ? "dados" : rightTab;
 

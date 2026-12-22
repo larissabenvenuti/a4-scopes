@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, type RefObject } from "react";
 import { Plus } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
@@ -7,7 +8,11 @@ import { createEmptyItem } from "../defaults";
 import type { QuoteInput } from "../quote.schema";
 import { ItemRow } from "./ItemRow";
 
-export function ItemsSection() {
+interface ItemsSectionProps {
+  addItemRef?: RefObject<(() => void) | null>;
+}
+
+export function ItemsSection({ addItemRef }: ItemsSectionProps) {
   const {
     control,
     formState: { errors },
@@ -17,6 +22,14 @@ export function ItemsSection() {
     control,
     name: "items",
   });
+
+  useEffect(() => {
+    if (!addItemRef) return;
+    addItemRef.current = () => append(createEmptyItem());
+    return () => {
+      addItemRef.current = null;
+    };
+  }, [addItemRef, append]);
 
   const arrayError =
     typeof errors.items?.message === "string"
