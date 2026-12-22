@@ -1,0 +1,83 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Tabs, type TabOption } from "@/components/ui/Tabs";
+import { MobileTabs, type MobileTabValue } from "./MobileTabs";
+
+type RightTabValue = "proposta" | "prompts";
+
+const desktopTabOptions: readonly TabOption<RightTabValue>[] = [
+  { value: "proposta", label: "Documento" },
+  { value: "prompts", label: "Prompts" },
+];
+
+interface SplitScreenProps {
+  form: ReactNode;
+  preview: ReactNode;
+  prompts: ReactNode;
+}
+
+export function SplitScreen({ form, preview, prompts }: SplitScreenProps) {
+  const [mobileShowForm, setMobileShowForm] = useState(true);
+  const [rightTab, setRightTab] = useState<RightTabValue>("proposta");
+
+  const mobileTab: MobileTabValue = mobileShowForm ? "dados" : rightTab;
+
+  const handleMobileTabChange = (next: MobileTabValue) => {
+    if (next === "dados") {
+      setMobileShowForm(true);
+      return;
+    }
+    setMobileShowForm(false);
+    setRightTab(next);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <MobileTabs value={mobileTab} onChange={handleMobileTabChange} />
+
+      <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[minmax(400px,460px)_1fr] xl:grid-cols-[minmax(440px,500px)_1fr]">
+        <section
+          aria-label="Formulário da proposta"
+          className={`${
+            mobileShowForm ? "block" : "hidden"
+          } h-full overflow-y-auto overscroll-contain bg-white lg:block lg:border-r lg:border-zinc-200`}
+        >
+          {form}
+        </section>
+
+        <section
+          aria-label="Visualização e prompts"
+          className={`${
+            mobileShowForm ? "hidden" : "flex"
+          } h-full min-h-0 flex-col bg-zinc-100 lg:flex`}
+        >
+          <div className="hidden items-center justify-between border-b border-zinc-200 bg-white px-6 py-2 lg:flex">
+            <Tabs
+              options={desktopTabOptions}
+              value={rightTab}
+              onChange={setRightTab}
+              ariaLabel="Alternar entre documento e prompts"
+            />
+          </div>
+
+          <div
+            className={`${
+              rightTab === "proposta" ? "flex" : "hidden"
+            } min-h-0 flex-1 flex-col`}
+          >
+            {preview}
+          </div>
+
+          <div
+            className={`${
+              rightTab === "prompts" ? "flex" : "hidden"
+            } min-h-0 flex-1 flex-col`}
+          >
+            {prompts}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
