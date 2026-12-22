@@ -1,13 +1,28 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QuoteWorkspace } from "@/features/quote/QuoteWorkspace";
 
+function getSummaryRow(preview: HTMLElement, label: string): HTMLElement {
+  const term = within(preview).getByText(label, { selector: "dt" });
+  if (!term.parentElement) {
+    throw new Error(`Linha "${label}" não encontrada no preview.`);
+  }
+  return term.parentElement;
+}
+
 describe("QuoteWorkspace", () => {
-  it("renderiza o exemplo inicial com o total calculado no preview", () => {
+  it("renderiza o exemplo inicial sem desconto nem impostos", () => {
     render(<QuoteWorkspace />);
 
     const preview = screen.getByRole("article");
     expect(within(preview).getByText("PROP-0001")).toBeInTheDocument();
-    expect(within(preview).getByText(/R\$\s*3\.591,00/)).toBeInTheDocument();
+    expect(getSummaryRow(preview, "Subtotal")).toHaveTextContent(
+      /R\$\s*3\.800,00$/,
+    );
+    expect(getSummaryRow(preview, "Total")).toHaveTextContent(
+      /R\$\s*3\.800,00$/,
+    );
+    expect(screen.getByText("Nenhum desconto aplicado.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum imposto adicionado.")).toBeInTheDocument();
   });
 
   it("adiciona e remove serviços e impede remover o último item", () => {
@@ -24,25 +39,80 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remover serviço 1" }));
     expect(screen.getAllByLabelText("Descrição")).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: "Remover serviço 1" })
+      screen.getByRole("button", { name: "Remover serviço 1" }),
     ).toBeDisabled();
   });
 
-  it("atualiza o total do preview em tempo real ao editar valor e desconto", () => {
+  it("adiciona e remove subdescrição opcional refletindo no preview", () => {
+    render(<QuoteWorkspace />);
+
+    const preview = screen.getByRole("article");
+    const addButtons = screen.getAllByRole("button", {
+      name: "Adicionar subdescrição",
+    });
+
+    fireEvent.click(addButtons[0]);
+    const detailsInputs = screen.getAllByLabelText("Subdescrição (opcional)");
+    fireEvent.change(detailsInputs[0], {
+      target: { value: "Detalhe de exemplo no escopo" },
+    });
+
+    expect(
+      within(preview).getByText("Detalhe de exemplo no escopo"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remover subdescrição do serviço 1",
+      }),
+    );
+
+    expect(
+      within(preview).queryByText("Detalhe de exemplo no escopo"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("atualiza o total ao editar valor, aplicar desconto e adicionar imposto", () => {
     render(<QuoteWorkspace />);
 
     const preview = screen.getByRole("article");
     const priceInputs = screen.getAllByLabelText("Valor unitário");
 
     fireEvent.change(priceInputs[0], { target: { value: "200000" } });
-    expect(within(preview).getByText(/R\$\s*4\.536,00/)).toBeInTheDocument();
+    expect(getSummaryRow(preview, "Total")).toHaveTextContent(
+      /R\$\s*4\.800,00$/,
+    );
 
     fireEvent.change(priceInputs[0], { target: { value: "150000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar desconto" }));
     fireEvent.click(screen.getByRole("tab", { name: "Valor fixo (R$)" }));
     fireEvent.change(screen.getByLabelText("Valor do desconto"), {
       target: { value: "80000" },
     });
-    expect(within(preview).getByText(/R\$\s*3\.150,00/)).toBeInTheDocument();
+    expect(getSummaryRow(preview, "Total")).toHaveTextContent(
+      /R\$\s*3\.000,00$/,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Remover desconto" }));
+    expect(getSummaryRow(preview, "Total")).toHaveTextContent(
+      /R\$\s*3\.800,00$/,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar desconto" }));
+    fireEvent.change(screen.getByLabelText("Percentual de desconto (%)"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar imposto" }));
+    fireEvent.change(screen.getByLabelText("Imposto 1"), {
+      target: { value: "ISS" },
+    });
+    fireEvent.change(screen.getByLabelText("Alíquota (%)"), {
+      target: { value: "5" },
+    });
+
+    expect(getSummaryRow(preview, "Total")).toHaveTextContent(
+      /R\$\s*3\.591,00$/,
+    );
   });
 
   it("mantém o preview com rascunho incompleto e bloqueia apenas a exportação", async () => {
@@ -57,10 +127,10 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
 
     expect(
-      await screen.findByText("Informe o número da proposta")
+      await screen.findByText("Informe o número da proposta"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Revise os campos destacados antes de exportar.")
+      screen.getByText("Revise os campos destacados antes de exportar."),
     ).toBeInTheDocument();
   });
 });
