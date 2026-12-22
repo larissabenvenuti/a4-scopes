@@ -21,10 +21,11 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
       (watched.items ?? []).map((item) => ({
         itemId: item?.itemId ?? "",
         description: item?.description ?? "",
+        details: item?.details ?? "",
         quantity: item?.quantity ?? 0,
         unitPriceCents: item?.unitPriceCents ?? 0,
       })),
-    [watched.items]
+    [watched.items],
   );
 
   const normalizedTaxes = useMemo(
@@ -34,7 +35,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
         label: tax?.label ?? "",
         percent: tax?.percent ?? 0,
       })),
-    [watched.taxes]
+    [watched.taxes],
   );
 
   const discountMode = watched.discount?.mode ?? "percent";
@@ -58,7 +59,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
       discountPercent,
       discountAmountCents,
       normalizedTaxes,
-    ]
+    ],
   );
 
   const emitter = watched.emitter;

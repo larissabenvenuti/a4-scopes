@@ -3,6 +3,7 @@ import { formatBRL } from "@/lib/format";
 interface DisplayItem {
   itemId: string;
   description: string;
+  details?: string;
   quantity: number;
   unitPriceCents: number;
 }
@@ -17,7 +18,9 @@ const quantityFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 function formatQuantity(value: number): string {
-  return quantityFormatter.format(Number.isFinite(value) ? Math.max(0, value) : 0);
+  return quantityFormatter.format(
+    Number.isFinite(value) ? Math.max(0, value) : 0,
+  );
 }
 
 export function ItemsTable({ items, itemTotalsCents }: ItemsTableProps) {
@@ -55,8 +58,15 @@ export function ItemsTable({ items, itemTotalsCents }: ItemsTableProps) {
                 key={item.itemId || index}
                 className="keep-together border-b border-zinc-100 align-top"
               >
-                <td className="py-3 pr-4 text-zinc-800 break-words">
-                  {item.description.trim() || "Serviço sem descrição"}
+                <td className="py-3 pr-4 break-words">
+                  <p className="text-zinc-800">
+                    {item.description.trim() || "Serviço sem descrição"}
+                  </p>
+                  {item.details?.trim() ? (
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                      {item.details.trim()}
+                    </p>
+                  ) : null}
                 </td>
                 <td className="py-3 px-2 text-right tabular-nums text-zinc-700">
                   {formatQuantity(item.quantity)}
