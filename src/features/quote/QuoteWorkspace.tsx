@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Printer, Sparkles } from "lucide-react";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  FormProvider,
-  useForm,
-  useFormContext,
-  useWatch,
-} from "react-hook-form";
-import { SplitScreen } from "@/components/layout/SplitScreen";
+  AlertCircle,
+  CheckCircle2,
+  Plus,
+  Printer,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
+import { SplitScreen, type RightTabValue } from "@/components/layout/SplitScreen";
 import { Toolbar } from "@/components/layout/Toolbar";
+import {
+  LiquidActionMenu,
+  type LiquidActionItem,
+} from "@/components/motion/LiquidActionMenu";
 import { Button } from "@/components/ui/Button";
 import { createExampleQuote } from "./defaults";
 import { AdjustmentsSection } from "./form/AdjustmentsSection";
@@ -56,16 +62,10 @@ const initialQuote: QuoteInput = {
   ],
   discount: {
     mode: "percent",
-    percent: 10,
+    percent: 0,
     amountCents: 0,
   },
-  taxes: [
-    {
-      taxId: "example-tax-1",
-      label: "ISS",
-      percent: 5,
-    },
-  ],
+  taxes: [],
   paymentTerms: "50% na aprovação e 50% na entrega.",
   notes: "Observação de exemplo sobre prazo e condições.",
 };
@@ -103,6 +103,9 @@ export function QuoteWorkspace() {
     type: "success" | "error";
     message: string;
   } | null>(null);
+  const [mobileShowForm, setMobileShowForm] = useState(true);
+  const [rightTab, setRightTab] = useState<RightTabValue>("proposta");
+  const addItemRef = useRef<(() => void) | null>(null);
 
   const methods = useForm<QuoteInput, unknown, Quote>({
     resolver: zodResolver(quoteSchema),
@@ -115,19 +118,56 @@ export function QuoteWorkspace() {
     reset(createExampleQuote());
   }, [reset]);
 
-  const handleValidateExport = handleSubmit(
-    () => {
-      setFeedback({
-        type: "success",
-        message: "Proposta válida e pronta para exportação.",
-      });
-    },
-    () => {
-      setFeedback({
-        type: "error",
-        message: "Revise os campos destacados antes de exportar.",
-      });
-    },
+  const handleValidateExport = useCallback(() => {
+    void handleSubmit(
+      () => {
+        setFeedback({
+          type: "success",
+          message: "Proposta válida e pronta para exportação.",
+        });
+      },
+      () => {
+        setMobileShowForm(true);
+        setFeedback({
+          type: "error",
+          message: "Revise os campos destacados antes de exportar.",
+        });
+      }
+    )();
+  }, [handleSubmit]);
+
+  const handleAddItem = useCallback(() => {
+    addItemRef.current?.();
+    setMobileShowForm(true);
+  }, []);
+
+  const handleOpenPrompts = useCallback(() => {
+    setMobileShowForm(false);
+    setRightTab("prompts");
+  }, []);
+
+  const quickActions = useMemo<LiquidActionItem[]>(
+    () => [
+      {
+        id: "export",
+        label: "Exportar PDF",
+        icon: <Printer />,
+        onSelect: handleValidateExport,
+      },
+      {
+        id: "add-item",
+        label: "Novo serviço",
+        icon: <Plus />,
+        onSelect: handleAddItem,
+      },
+      {
+        id: "prompts",
+        label: "Gerar prompt",
+        icon: <Sparkles />,
+        onSelect: handleOpenPrompts,
+      },
+    ],
+    [handleValidateExport, handleAddItem, handleOpenPrompts]
   );
 
   return (
@@ -136,49 +176,65 @@ export function QuoteWorkspace() {
         <Toolbar
           meta={<ToolbarQuoteNumber />}
           actions={
-            <>
-              {feedback ? (
-                <span
-                  role="status"
-                  className={`hidden items-center gap-1.5 text-xs font-medium md:inline-flex ${
-                    feedback.type === "success"
-                      ? "text-emerald-700"
-                      : "text-red-700"
-                  }`}
-                >
-                  {feedback.type === "success" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  ) : (
-                    <AlertCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  )}
-                  {feedback.message}
-                </span>
-              ) : null}
-              <Button variant="primary" onClick={handleValidateExport}>
-                <Printer className="h-4 w-4" strokeWidth={1.75} />
-                Exportar PDF
-              </Button>
-            </>
+            <Button variant="primary" onClick={handleValidateExport}>
+              <Printer className="h-4 w-4" strokeWidth={1.75} />
+              Exportar PDF
+            </Button>
           }
         />
 
+        {feedback ? (
+          <div
+            role={feedback.type === "error" ? "alert" : "status"}
+            className={`flex shrink-0 items-center justify-between gap-3 border-b px-4 py-2 text-xs font-medium lg:px-6 ${
+              feedback.type === "success"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-red-200 bg-red-50 text-red-800"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {feedback.type === "success" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              )}
+              <span>{feedback.message}</span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Fechar aviso"
+              onClick={() => setFeedback(null)}
+              className="h-6 w-6 px-0 text-current hover:bg-black/5 hover:text-current"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </Button>
+          </div>
+        ) : null}
+
         <SplitScreen
+          mobileShowForm={mobileShowForm}
+          onMobileShowFormChange={setMobileShowForm}
+          rightTab={rightTab}
+          onRightTabChange={setRightTab}
           form={
             <form
               noValidate
               onSubmit={(event) => event.preventDefault()}
-              className="flex flex-col gap-6 p-4 sm:p-6"
+              className="flex flex-col gap-6 p-4 pb-24 sm:p-6 lg:pb-6"
             >
               <ProposalMetaSection />
               <EmitterSection />
               <ClientSection />
-              <ItemsSection />
+              <ItemsSection addItemRef={addItemRef} />
               <AdjustmentsSection />
             </form>
           }
           preview={<PreviewPane />}
           prompts={<PromptsPlaceholder />}
         />
+
+        <LiquidActionMenu items={quickActions} className="lg:hidden" />
       </div>
     </FormProvider>
   );
