@@ -14,6 +14,7 @@ export const partySchema = z.object({
 export const itemSchema = z.object({
   itemId: z.string(),
   description: z.string().trim().min(1, "Descreva o serviço"),
+  details: z.string().optional(),
   quantity: z.number().positive("Quantidade maior que zero"),
   unitPriceCents: cents,
 });
@@ -28,7 +29,7 @@ export const quoteSchema = z
   .object({
     number: z.string().trim().min(1, "Informe o número da proposta"),
     issueDate: z.iso.date(),
-    validUntil: z.iso.date(), 
+    validUntil: z.iso.date(),
     emitter: partySchema.extend({
       logoId: z.string().nullable(),
     }),

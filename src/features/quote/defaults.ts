@@ -14,7 +14,10 @@ function addDays(base: Date, days: number): Date {
 }
 
 export function createId(prefix: string): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
     return `${prefix}_${crypto.randomUUID()}`;
   }
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -24,6 +27,7 @@ export function createEmptyItem(): QuoteItem {
   return {
     itemId: createId("item"),
     description: "",
+    details: "",
     quantity: 1,
     unitPriceCents: 0,
   };
@@ -53,28 +57,24 @@ export function createExampleQuote(referenceDate = new Date()): QuoteInput {
       {
         itemId: createId("item"),
         description: "Serviço de exemplo 1",
+        details: "",
         quantity: 2,
         unitPriceCents: 150_000,
       },
       {
         itemId: createId("item"),
         description: "Serviço de exemplo 2",
+        details: "",
         quantity: 1,
         unitPriceCents: 80_000,
       },
     ],
     discount: {
       mode: "percent",
-      percent: 10,
+      percent: 0,
       amountCents: 0,
     },
-    taxes: [
-      {
-        taxId: createId("tax"),
-        label: "ISS",
-        percent: 5,
-      },
-    ],
+    taxes: [],
     paymentTerms: "50% na aprovação e 50% na entrega.",
     notes: "Observação de exemplo sobre prazo e condições.",
   };
