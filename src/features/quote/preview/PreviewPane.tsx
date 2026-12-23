@@ -1,14 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { A4Document } from "./A4Document";
 
 const A4_WIDTH_PX = 794;
 const A4_HEIGHT_PX = 1123;
 
-export function PreviewPane() {
+interface PreviewPaneProps {
+  documentRef?: RefObject<HTMLDivElement | null>;
+}
+
+export function PreviewPane({ documentRef }: PreviewPaneProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
+  const internalSheetRef = useRef<HTMLDivElement>(null);
+  const sheetRef = documentRef ?? internalSheetRef;
   const [scale, setScale] = useState(1);
   const [docHeight, setDocHeight] = useState(A4_HEIGHT_PX);
 
@@ -34,7 +39,7 @@ export function PreviewPane() {
     observer.observe(sheet);
 
     return () => observer.disconnect();
-  }, []);
+  }, [sheetRef]);
 
   const pageCount = Math.max(1, Math.ceil(docHeight / A4_HEIGHT_PX));
   const pageBreakLines = Array.from(
@@ -44,6 +49,11 @@ export function PreviewPane() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">
+      <p className="mb-3 text-center text-[11px] text-zinc-500 print:hidden">
+        Para um PDF limpo, desmarque cabeçalhos e rodapés e ative gráficos de
+        segundo plano no diálogo de impressão.
+      </p>
+
       <div ref={viewportRef} className="flex w-full justify-center">
         <div
           style={{
@@ -67,7 +77,7 @@ export function PreviewPane() {
                 key={offsetY}
                 aria-hidden="true"
                 style={{ top: offsetY }}
-                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-blue-400/80"
+                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-blue-400/80 print:hidden"
               >
                 <span className="absolute right-3 -top-2.5 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-blue-200">
                   Quebra aproximada — página {index + 2}

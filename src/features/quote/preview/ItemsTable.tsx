@@ -19,7 +19,7 @@ const quantityFormatter = new Intl.NumberFormat("pt-BR", {
 
 function formatQuantity(value: number): string {
   return quantityFormatter.format(
-    Number.isFinite(value) ? Math.max(0, value) : 0,
+    Number.isFinite(value) ? Math.max(0, value) : 0
   );
 }
 
@@ -33,11 +33,13 @@ export function ItemsTable({ items, itemTotalsCents }: ItemsTableProps) {
         <thead>
           <tr className="border-y border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
             <th className="py-2.5 pr-4 font-semibold">Descrição</th>
-            <th className="w-16 py-2.5 px-2 text-right font-semibold">Qtd.</th>
-            <th className="w-32 py-2.5 px-2 text-right font-semibold">
+            <th className="w-14 whitespace-nowrap py-2.5 px-2 text-right font-semibold">
+              Qtd.
+            </th>
+            <th className="w-28 whitespace-nowrap py-2.5 px-2 text-right font-semibold">
               Unitário
             </th>
-            <th className="w-32 py-2.5 pl-2 text-right font-semibold">
+            <th className="w-28 whitespace-nowrap py-2.5 pl-2 text-right font-semibold">
               Subtotal
             </th>
           </tr>
@@ -68,13 +70,13 @@ export function ItemsTable({ items, itemTotalsCents }: ItemsTableProps) {
                     </p>
                   ) : null}
                 </td>
-                <td className="py-3 px-2 text-right tabular-nums text-zinc-700">
+                <td className="whitespace-nowrap py-3 px-2 text-right tabular-nums text-zinc-700">
                   {formatQuantity(item.quantity)}
                 </td>
-                <td className="py-3 px-2 text-right tabular-nums text-zinc-700">
+                <td className="whitespace-nowrap py-3 px-2 text-right tabular-nums text-zinc-700">
                   {formatBRL(item.unitPriceCents)}
                 </td>
-                <td className="py-3 pl-2 text-right font-medium tabular-nums text-zinc-900">
+                <td className="whitespace-nowrap py-3 pl-2 text-right font-medium tabular-nums text-zinc-900">
                   {formatBRL(itemTotalsCents[index] ?? 0)}
                 </td>
               </tr>

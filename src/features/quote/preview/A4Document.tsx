@@ -5,6 +5,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { formatDate } from "@/lib/format";
 import { calculateTotals } from "../calculate";
 import type { QuoteInput } from "../quote.schema";
+import { useLogoDataUrl } from "../hooks/useLogoDataUrl";
 import { ItemsTable } from "./ItemsTable";
 import { TotalsBlock } from "./TotalsBlock";
 
@@ -25,7 +26,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
         quantity: item?.quantity ?? 0,
         unitPriceCents: item?.unitPriceCents ?? 0,
       })),
-    [watched.items],
+    [watched.items]
   );
 
   const normalizedTaxes = useMemo(
@@ -35,7 +36,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
         label: tax?.label ?? "",
         percent: tax?.percent ?? 0,
       })),
-    [watched.taxes],
+    [watched.taxes]
   );
 
   const discountMode = watched.discount?.mode ?? "percent";
@@ -59,22 +60,30 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
       discountPercent,
       discountAmountCents,
       normalizedTaxes,
-    ],
+    ]
   );
 
   const emitter = watched.emitter;
   const client = watched.client;
+  const logoDataUrl = useLogoDataUrl(emitter?.logoId ?? null);
 
   return (
     <article
       ref={ref}
-      className="flex min-h-[1123px] w-[794px] flex-col bg-white text-zinc-900"
+      className="print-sheet flex min-h-[1123px] w-[794px] flex-col bg-white text-zinc-900 print:min-h-0 print:w-full"
     >
       <div className="h-1.5 w-full bg-blue-700" />
 
-      <div className="flex flex-1 flex-col p-[53px]">
-        <header className="flex items-start justify-between gap-8 border-b border-zinc-200 pb-6">
+      <div className="flex flex-1 flex-col p-[53px] print:p-0 print:pt-5">
+        <header className="keep-together flex items-start justify-between gap-8 border-b border-zinc-200 pb-6">
           <div className="min-w-0 space-y-1">
+            {logoDataUrl ? (
+              <img
+                src={logoDataUrl}
+                alt={`Logotipo de ${emitter?.name?.trim() || "emissor"}`}
+                className="mb-3 max-h-14 max-w-[180px] object-contain object-left"
+              />
+            ) : null}
             <h1 className="text-xl font-bold tracking-tight text-zinc-900 break-words">
               {emitter?.name?.trim() || "Empresa Exemplo"}
             </h1>
@@ -116,7 +125,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
           </div>
         </header>
 
-        <section className="mt-6 rounded-lg border border-zinc-200 bg-zinc-50/60 p-4">
+        <section className="keep-together mt-6 rounded-lg border border-zinc-200 bg-zinc-50/60 p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
             Preparado para
           </p>
@@ -151,7 +160,7 @@ export const A4Document = memo(function A4Document({ ref }: A4DocumentProps) {
 
         {watched.paymentTerms?.trim() || watched.notes?.trim() ? (
           <section className="keep-together mt-auto pt-10">
-            <div className="grid grid-cols-1 gap-6 border-t border-zinc-200 pt-6 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 border-t border-zinc-200 pt-6 sm:grid-cols-2 print:grid-cols-2">
               {watched.paymentTerms?.trim() ? (
                 <div>
                   <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
