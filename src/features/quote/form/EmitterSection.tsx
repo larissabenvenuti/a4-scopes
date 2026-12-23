@@ -3,6 +3,7 @@
 import { useFormContext } from "react-hook-form";
 import { Field, inputClassName } from "@/components/ui/Field";
 import type { QuoteInput } from "../quote.schema";
+import { LogoUpload } from "./LogoUpload";
 
 export function EmitterSection() {
   const {
@@ -15,6 +16,8 @@ export function EmitterSection() {
       <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
         Seus dados (emissor)
       </h2>
+
+      <LogoUpload />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field
