@@ -10,7 +10,7 @@ const nunitoSans = Nunito_Sans({
 export const metadata: Metadata = {
   title: "a4-scopes",
   description:
-    "Crie propostas comerciais em A4 e gere prompts prontos para IAs direto no navegador.",
+    "Calcule seu valor/hora e gere propostas comerciais em PDF (A4) direto no navegador.",
 };
 
 export default function RootLayout({

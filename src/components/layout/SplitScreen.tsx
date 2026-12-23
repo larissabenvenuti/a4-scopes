@@ -4,17 +4,17 @@ import { useState, type ReactNode } from "react";
 import { Tabs, type TabOption } from "@/components/ui/Tabs";
 import { MobileTabs, type MobileTabValue } from "./MobileTabs";
 
-export type RightTabValue = "proposta" | "prompts";
+export type RightTabValue = "proposta" | "calculadora";
 
 const desktopTabOptions: readonly TabOption<RightTabValue>[] = [
   { value: "proposta", label: "Documento" },
-  { value: "prompts", label: "Prompts" },
+  { value: "calculadora", label: "Calculadora" },
 ];
 
 interface SplitScreenProps {
   form: ReactNode;
   preview: ReactNode;
-  prompts: ReactNode;
+  calculator: ReactNode;
   mobileShowForm?: boolean;
   onMobileShowFormChange?: (showForm: boolean) => void;
   rightTab?: RightTabValue;
@@ -24,7 +24,7 @@ interface SplitScreenProps {
 export function SplitScreen({
   form,
   preview,
-  prompts,
+  calculator,
   mobileShowForm: controlledMobileShowForm,
   onMobileShowFormChange,
   rightTab: controlledRightTab,
@@ -73,7 +73,7 @@ export function SplitScreen({
         </section>
 
         <section
-          aria-label="Visualização e prompts"
+          aria-label="Visualização e calculadora"
           className={`${
             mobileShowForm ? "hidden" : "flex"
           } h-full min-h-0 flex-col bg-zinc-100 lg:flex`}
@@ -83,7 +83,7 @@ export function SplitScreen({
               options={desktopTabOptions}
               value={rightTab}
               onChange={setRightTab}
-              ariaLabel="Alternar entre documento e prompts"
+              ariaLabel="Alternar entre documento e calculadora"
             />
           </div>
 
@@ -97,10 +97,10 @@ export function SplitScreen({
 
           <div
             className={`${
-              rightTab === "prompts" ? "flex" : "hidden"
+              rightTab === "calculadora" ? "flex" : "hidden"
             } min-h-0 flex-1 flex-col`}
           >
-            {prompts}
+            {calculator}
           </div>
         </section>
       </div>

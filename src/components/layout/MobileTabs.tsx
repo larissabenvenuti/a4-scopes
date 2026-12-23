@@ -2,12 +2,12 @@
 
 import { Tabs, type TabOption } from "@/components/ui/Tabs";
 
-export type MobileTabValue = "dados" | "proposta" | "prompts";
+export type MobileTabValue = "dados" | "proposta" | "calculadora";
 
 const mobileTabOptions: readonly TabOption<MobileTabValue>[] = [
   { value: "dados", label: "Dados" },
   { value: "proposta", label: "Proposta" },
-  { value: "prompts", label: "Prompts" },
+  { value: "calculadora", label: "Calculadora" },
 ];
 
 interface MobileTabsProps {

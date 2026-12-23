@@ -5,11 +5,11 @@ import { Plus } from "lucide-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { Button } from "@/components/ui/Button";
 import { createEmptyItem } from "../defaults";
-import type { QuoteInput } from "../quote.schema";
+import type { QuoteInput, QuoteItem } from "../quote.schema";
 import { ItemRow } from "./ItemRow";
 
 interface ItemsSectionProps {
-  addItemRef?: RefObject<(() => void) | null>;
+  addItemRef?: RefObject<((item?: QuoteItem) => void) | null>;
 }
 
 export function ItemsSection({ addItemRef }: ItemsSectionProps) {
@@ -25,7 +25,7 @@ export function ItemsSection({ addItemRef }: ItemsSectionProps) {
 
   useEffect(() => {
     if (!addItemRef) return;
-    addItemRef.current = () => append(createEmptyItem());
+    addItemRef.current = (item) => append(item ?? createEmptyItem());
     return () => {
       addItemRef.current = null;
     };

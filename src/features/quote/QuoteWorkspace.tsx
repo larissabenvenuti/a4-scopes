@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  Calculator,
   CheckCircle2,
   Plus,
   Printer,
-  Sparkles,
   X,
 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,15 +18,21 @@ import {
   type LiquidActionItem,
 } from "@/components/motion/LiquidActionMenu";
 import { Button } from "@/components/ui/Button";
-import { createExampleQuote } from "./defaults";
+import { CalculatorPanel } from "@/features/calculator/CalculatorPanel";
+import { createExampleQuote, createId } from "./defaults";
 import { AdjustmentsSection } from "./form/AdjustmentsSection";
 import { ClientSection } from "./form/ClientSection";
 import { EmitterSection } from "./form/EmitterSection";
 import { ItemsSection } from "./form/ItemsSection";
 import { ProposalMetaSection } from "./form/ProposalMetaSection";
-import { PreviewPane } from "./preview/PreviewPane";
-import { quoteSchema, type Quote, type QuoteInput } from "./quote.schema";
 import { useQuotePrint } from "./hooks/useQuotePrint";
+import { PreviewPane } from "./preview/PreviewPane";
+import {
+  quoteSchema,
+  type Quote,
+  type QuoteInput,
+  type QuoteItem,
+} from "./quote.schema";
 
 const initialQuote: QuoteInput = {
   number: "PROP-0001",
@@ -83,24 +89,6 @@ function ToolbarQuoteNumber() {
   );
 }
 
-function PromptsPlaceholder() {
-  return (
-    <div className="flex flex-1 items-center justify-center p-8">
-      <div className="flex max-w-sm flex-col items-center gap-3 rounded-xl border border-zinc-200 bg-white p-6 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600">
-          <Sparkles className="h-5 w-5" strokeWidth={1.75} />
-        </div>
-        <h2 className="text-sm font-semibold text-zinc-900">
-          Assistente de prompts
-        </h2>
-        <p className="text-xs leading-relaxed text-zinc-500">
-          Geração de prompts a partir dos dados da proposta disponível em breve.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export function QuoteWorkspace() {
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -108,7 +96,7 @@ export function QuoteWorkspace() {
   } | null>(null);
   const [mobileShowForm, setMobileShowForm] = useState(true);
   const [rightTab, setRightTab] = useState<RightTabValue>("proposta");
-  const addItemRef = useRef<(() => void) | null>(null);
+  const addItemRef = useRef<((item?: QuoteItem) => void) | null>(null);
   const documentRef = useRef<HTMLDivElement>(null);
 
   const handlePrintError = useCallback(() => {
@@ -155,10 +143,33 @@ export function QuoteWorkspace() {
     setMobileShowForm(true);
   }, []);
 
-  const handleOpenPrompts = useCallback(() => {
+  const handleOpenCalculator = useCallback(() => {
     setMobileShowForm(false);
-    setRightTab("prompts");
+    setRightTab("calculadora");
   }, []);
+
+  const handleApplyCalculatedItem = useCallback(
+    (payload: {
+      description: string;
+      hours: number;
+      unitPriceCents: number;
+    }) => {
+      addItemRef.current?.({
+        itemId: createId("item"),
+        description: payload.description,
+        details: "",
+        quantity: payload.hours,
+        unitPriceCents: payload.unitPriceCents,
+      });
+      setMobileShowForm(false);
+      setRightTab("proposta");
+      setFeedback({
+        type: "success",
+        message: "Serviço inserido na proposta com o valor/hora calculado.",
+      });
+    },
+    []
+  );
 
   const quickActions = useMemo<LiquidActionItem[]>(
     () => [
@@ -175,13 +186,13 @@ export function QuoteWorkspace() {
         onSelect: handleAddItem,
       },
       {
-        id: "prompts",
-        label: "Gerar prompt",
-        icon: <Sparkles />,
-        onSelect: handleOpenPrompts,
+        id: "calculator",
+        label: "Calculadora",
+        icon: <Calculator />,
+        onSelect: handleOpenCalculator,
       },
     ],
-    [handleValidateExport, handleAddItem, handleOpenPrompts]
+    [handleValidateExport, handleAddItem, handleOpenCalculator]
   );
 
   return (
@@ -255,7 +266,9 @@ export function QuoteWorkspace() {
             </form>
           }
           preview={<PreviewPane documentRef={documentRef} />}
-          prompts={<PromptsPlaceholder />}
+          calculator={
+            <CalculatorPanel onApplyItem={handleApplyCalculatedItem} />
+          }
         />
 
         <LiquidActionMenu items={quickActions} className="lg:hidden" />
