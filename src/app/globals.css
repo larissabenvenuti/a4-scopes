@@ -29,7 +29,41 @@ body {
   }
 }
 
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
 @media print {
+  html,
+  body {
+    height: auto !important;
+    background-color: #ffffff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-sheet {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .keep-together {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
   *,
   *::before,
   *::after {
