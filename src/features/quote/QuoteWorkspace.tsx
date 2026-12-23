@@ -26,6 +26,7 @@ import { ItemsSection } from "./form/ItemsSection";
 import { ProposalMetaSection } from "./form/ProposalMetaSection";
 import { PreviewPane } from "./preview/PreviewPane";
 import { quoteSchema, type Quote, type QuoteInput } from "./quote.schema";
+import { useQuotePrint } from "./hooks/useQuotePrint";
 
 const initialQuote: QuoteInput = {
   number: "PROP-0001",
@@ -50,12 +51,14 @@ const initialQuote: QuoteInput = {
     {
       itemId: "example-item-1",
       description: "Serviço de exemplo 1",
+      details: "",
       quantity: 2,
       unitPriceCents: 150_000,
     },
     {
       itemId: "example-item-2",
       description: "Serviço de exemplo 2",
+      details: "",
       quantity: 1,
       unitPriceCents: 80_000,
     },
@@ -106,6 +109,19 @@ export function QuoteWorkspace() {
   const [mobileShowForm, setMobileShowForm] = useState(true);
   const [rightTab, setRightTab] = useState<RightTabValue>("proposta");
   const addItemRef = useRef<(() => void) | null>(null);
+  const documentRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintError = useCallback(() => {
+    setFeedback({
+      type: "error",
+      message: "Não foi possível abrir a impressão. Tente novamente.",
+    });
+  }, []);
+
+  const { printQuote, isPreparing } = useQuotePrint({
+    contentRef: documentRef,
+    onError: handlePrintError,
+  });
 
   const methods = useForm<QuoteInput, unknown, Quote>({
     resolver: zodResolver(quoteSchema),
@@ -120,11 +136,9 @@ export function QuoteWorkspace() {
 
   const handleValidateExport = useCallback(() => {
     void handleSubmit(
-      () => {
-        setFeedback({
-          type: "success",
-          message: "Proposta válida e pronta para exportação.",
-        });
+      (data) => {
+        setFeedback(null);
+        printQuote(data.number, data.client.name);
       },
       () => {
         setMobileShowForm(true);
@@ -134,7 +148,7 @@ export function QuoteWorkspace() {
         });
       }
     )();
-  }, [handleSubmit]);
+  }, [handleSubmit, printQuote]);
 
   const handleAddItem = useCallback(() => {
     addItemRef.current?.();
@@ -176,9 +190,13 @@ export function QuoteWorkspace() {
         <Toolbar
           meta={<ToolbarQuoteNumber />}
           actions={
-            <Button variant="primary" onClick={handleValidateExport}>
+            <Button
+              variant="primary"
+              disabled={isPreparing}
+              onClick={handleValidateExport}
+            >
               <Printer className="h-4 w-4" strokeWidth={1.75} />
-              Exportar PDF
+              {isPreparing ? "Preparando..." : "Exportar PDF"}
             </Button>
           }
         />
@@ -194,9 +212,15 @@ export function QuoteWorkspace() {
           >
             <div className="flex items-center gap-2">
               {feedback.type === "success" ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                />
               ) : (
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                <AlertCircle
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                />
               )}
               <span>{feedback.message}</span>
             </div>
@@ -230,7 +254,7 @@ export function QuoteWorkspace() {
               <AdjustmentsSection />
             </form>
           }
-          preview={<PreviewPane />}
+          preview={<PreviewPane documentRef={documentRef} />}
           prompts={<PromptsPlaceholder />}
         />
 
