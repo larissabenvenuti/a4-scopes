@@ -1,5 +1,22 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QuoteWorkspace } from "@/features/quote/QuoteWorkspace";
+
+const mockPrint = jest.fn();
+let lastPrintOptions: { documentTitle?: string } | undefined;
+
+jest.mock("react-to-print", () => ({
+  useReactToPrint: (options: { documentTitle?: string }) => {
+    lastPrintOptions = options;
+    return mockPrint;
+  },
+}));
 
 function getSummaryRow(preview: HTMLElement, label: string): HTMLElement {
   const term = within(preview).getByText(label, { selector: "dt" });
@@ -10,16 +27,21 @@ function getSummaryRow(preview: HTMLElement, label: string): HTMLElement {
 }
 
 describe("QuoteWorkspace", () => {
+  beforeEach(() => {
+    mockPrint.mockClear();
+    lastPrintOptions = undefined;
+  });
+
   it("renderiza o exemplo inicial sem desconto nem impostos", () => {
     render(<QuoteWorkspace />);
 
     const preview = screen.getByRole("article");
     expect(within(preview).getByText("PROP-0001")).toBeInTheDocument();
     expect(getSummaryRow(preview, "Subtotal")).toHaveTextContent(
-      /R\$\s*3\.800,00$/,
+      /R\$\s*3\.800,00$/
     );
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.800,00$/,
+      /R\$\s*3\.800,00$/
     );
     expect(screen.getByText("Nenhum desconto aplicado.")).toBeInTheDocument();
     expect(screen.getByText("Nenhum imposto adicionado.")).toBeInTheDocument();
@@ -39,7 +61,7 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remover serviço 1" }));
     expect(screen.getAllByLabelText("Descrição")).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: "Remover serviço 1" }),
+      screen.getByRole("button", { name: "Remover serviço 1" })
     ).toBeDisabled();
   });
 
@@ -58,21 +80,21 @@ describe("QuoteWorkspace", () => {
     });
 
     expect(
-      within(preview).getByText("Detalhe de exemplo no escopo"),
+      within(preview).getByText("Detalhe de exemplo no escopo")
     ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {
         name: "Remover subdescrição do serviço 1",
-      }),
+      })
     );
 
     expect(
-      within(preview).queryByText("Detalhe de exemplo no escopo"),
+      within(preview).queryByText("Detalhe de exemplo no escopo")
     ).not.toBeInTheDocument();
   });
 
-  it("atualiza o total ao editar valor, aplicar desconto e adicionar imposto", () => {
+  it("atualiza o total ao editar valor, aplicar desconto e adicionar imposto", async () => {
     render(<QuoteWorkspace />);
 
     const preview = screen.getByRole("article");
@@ -80,7 +102,7 @@ describe("QuoteWorkspace", () => {
 
     fireEvent.change(priceInputs[0], { target: { value: "200000" } });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*4\.800,00$/,
+      /R\$\s*4\.800,00$/
     );
 
     fireEvent.change(priceInputs[0], { target: { value: "150000" } });
@@ -90,12 +112,14 @@ describe("QuoteWorkspace", () => {
       target: { value: "80000" },
     });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.000,00$/,
+      /R\$\s*3\.000,00$/
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Remover desconto" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Remover desconto" }));
+    });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.800,00$/,
+      /R\$\s*3\.800,00$/
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Adicionar desconto" }));
@@ -111,7 +135,22 @@ describe("QuoteWorkspace", () => {
     });
 
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.591,00$/,
+      /R\$\s*3\.591,00$/
+    );
+  });
+
+  it("aciona a impressão com nome de arquivo sanitizado quando a proposta é válida", async () => {
+    render(<QuoteWorkspace />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
+    });
+
+    await waitFor(() => {
+      expect(mockPrint).toHaveBeenCalledTimes(1);
+    });
+    expect(lastPrintOptions?.documentTitle).toBe(
+      "proposta-PROP-0001-Cliente-Exemplo"
     );
   });
 
@@ -127,10 +166,11 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
 
     expect(
-      await screen.findByText("Informe o número da proposta"),
+      await screen.findByText("Informe o número da proposta")
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Revise os campos destacados antes de exportar."),
+      screen.getByText("Revise os campos destacados antes de exportar.")
     ).toBeInTheDocument();
+    expect(mockPrint).not.toHaveBeenCalled();
   });
 });
