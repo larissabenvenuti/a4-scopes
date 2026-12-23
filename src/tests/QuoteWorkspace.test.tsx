@@ -38,10 +38,10 @@ describe("QuoteWorkspace", () => {
     const preview = screen.getByRole("article");
     expect(within(preview).getByText("PROP-0001")).toBeInTheDocument();
     expect(getSummaryRow(preview, "Subtotal")).toHaveTextContent(
-      /R\$\s*3\.800,00$/
+      /R\$\s*3\.800,00$/,
     );
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.800,00$/
+      /R\$\s*3\.800,00$/,
     );
     expect(screen.getByText("Nenhum desconto aplicado.")).toBeInTheDocument();
     expect(screen.getByText("Nenhum imposto adicionado.")).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remover serviço 1" }));
     expect(screen.getAllByLabelText("Descrição")).toHaveLength(1);
     expect(
-      screen.getByRole("button", { name: "Remover serviço 1" })
+      screen.getByRole("button", { name: "Remover serviço 1" }),
     ).toBeDisabled();
   });
 
@@ -80,17 +80,17 @@ describe("QuoteWorkspace", () => {
     });
 
     expect(
-      within(preview).getByText("Detalhe de exemplo no escopo")
+      within(preview).getByText("Detalhe de exemplo no escopo"),
     ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {
         name: "Remover subdescrição do serviço 1",
-      })
+      }),
     );
 
     expect(
-      within(preview).queryByText("Detalhe de exemplo no escopo")
+      within(preview).queryByText("Detalhe de exemplo no escopo"),
     ).not.toBeInTheDocument();
   });
 
@@ -102,7 +102,7 @@ describe("QuoteWorkspace", () => {
 
     fireEvent.change(priceInputs[0], { target: { value: "200000" } });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*4\.800,00$/
+      /R\$\s*4\.800,00$/,
     );
 
     fireEvent.change(priceInputs[0], { target: { value: "150000" } });
@@ -112,14 +112,14 @@ describe("QuoteWorkspace", () => {
       target: { value: "80000" },
     });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.000,00$/
+      /R\$\s*3\.000,00$/,
     );
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Remover desconto" }));
     });
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.800,00$/
+      /R\$\s*3\.800,00$/,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Adicionar desconto" }));
@@ -135,7 +135,7 @@ describe("QuoteWorkspace", () => {
     });
 
     expect(getSummaryRow(preview, "Total")).toHaveTextContent(
-      /R\$\s*3\.591,00$/
+      /R\$\s*3\.591,00$/,
     );
   });
 
@@ -150,7 +150,7 @@ describe("QuoteWorkspace", () => {
       expect(mockPrint).toHaveBeenCalledTimes(1);
     });
     expect(lastPrintOptions?.documentTitle).toBe(
-      "proposta-PROP-0001-Cliente-Exemplo"
+      "proposta-PROP-0001-Cliente-Exemplo",
     );
   });
 
@@ -166,11 +166,53 @@ describe("QuoteWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
 
     expect(
-      await screen.findByText("Informe o número da proposta")
+      await screen.findByText("Informe o número da proposta"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Revise os campos destacados antes de exportar.")
+      screen.getByText("Revise os campos destacados antes de exportar."),
     ).toBeInTheDocument();
     expect(mockPrint).not.toHaveBeenCalled();
+  });
+
+  it("inicia a calculadora zerada e insere o serviço calculado na proposta", () => {
+    render(<QuoteWorkspace />);
+
+    const desktopTabs = screen.getByRole("tablist", {
+      name: "Alternar entre documento e calculadora",
+    });
+    fireEvent.click(
+      within(desktopTabs).getByRole("tab", { name: "Calculadora" }),
+    );
+
+    expect(screen.getByTestId("hourly-rate-value")).toHaveTextContent(
+      /R\$\s*0,00/,
+    );
+
+    fireEvent.change(screen.getByLabelText("Valor líquido desejado"), {
+      target: { value: "500000" },
+    });
+    fireEvent.change(screen.getByLabelText("Horas faturáveis por semana"), {
+      target: { value: "25" },
+    });
+
+    expect(screen.getByTestId("hourly-rate-value")).toHaveTextContent(
+      /R\$\s*46,15/,
+    );
+
+    fireEvent.change(screen.getByLabelText("Descrição do serviço"), {
+      target: { value: "Consultoria de arquitetura" },
+    });
+    fireEvent.change(screen.getByLabelText("Horas estimadas"), {
+      target: { value: "10" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Inserir no orçamento" }),
+    );
+
+    const preview = screen.getByRole("article");
+    expect(
+      within(preview).getByText("Consultoria de arquitetura"),
+    ).toBeInTheDocument();
+    expect(within(preview).getByText(/R\$\s*461,50/)).toBeInTheDocument();
   });
 });
